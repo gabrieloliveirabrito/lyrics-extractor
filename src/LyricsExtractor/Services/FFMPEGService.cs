@@ -33,6 +33,33 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
 
     private string? GetWindowsFFMPEGPath()
     {
+        if (!string.IsNullOrEmpty(extractSettings?.FFmpegPath))
+        {
+            return extractSettings.FFmpegPath;
+        }
+        const string executableName = "ffmpeg.exe";
+
+        string localPath = Path.Combine(AppContext.BaseDirectory, executableName);
+        if (File.Exists(localPath))
+        {
+            return localPath;
+        }
+
+        var pathEnvironment = Environment.GetEnvironmentVariable("PATH");
+        if (!string.IsNullOrEmpty(pathEnvironment))
+        {
+            var pathDirectories = pathEnvironment.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            foreach (var pathDirectory in pathDirectories)
+            {
+                var fullPath = Path.Combine(pathDirectory, executableName).Trim('"');
+                if (File.Exists(fullPath))
+                {
+                    return fullPath;
+                }
+            }
+        }
+
         return null;
     }
 
@@ -55,11 +82,13 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
             }
         }
 
-        if (string.IsNullOrEmpty(path)) {
+        if (string.IsNullOrEmpty(path))
+        {
             throw new InvalidOperationException("FFMPEG path not found");
         }
 
-        if (!File.Exists(path)) {
+        if (!File.Exists(path))
+        {
             throw new FileNotFoundException($"FFMPEG path {path} not found");
         }
 
@@ -69,15 +98,18 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
     public Task<string> ExtractWAVAsync(string inputPath, string? outputPath = null, string codec = "pcm_s16le", int channels = 1, int sampleRate = 16000)
     {
         var ffmpegPath = GetLibraryPath();
-        if (!File.Exists(inputPath)) {
+        if (!File.Exists(inputPath))
+        {
             throw new FileNotFoundException($"Input file {inputPath} not found");
         }
 
-        if (string.IsNullOrEmpty(outputPath)) {
+        if (string.IsNullOrEmpty(outputPath))
+        {
             outputPath = $"{Path.GetTempFileName()}.wav";
         }
 
-        if (File.Exists(outputPath)) {
+        if (File.Exists(outputPath))
+        {
             File.Delete(outputPath);
         }
 
@@ -93,11 +125,13 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
 
         using var process = new Process();
         process.StartInfo = psi;
-        process.OutputDataReceived += (sender, e) => {
+        process.OutputDataReceived += (sender, e) =>
+        {
             logger.LogInformation(e.Data);
         };
 
-        if (!process.Start()) {
+        if (!process.Start())
+        {
             throw new InvalidOperationException($"Failed to start FFMPEG process");
         }
 
