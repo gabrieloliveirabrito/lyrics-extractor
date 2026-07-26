@@ -40,4 +40,27 @@ public class ModelStorage(ILogger<ModelStorage> logger) : IModelStorage
         logger.LogWarning($"The model {model} not exists!");
         return false;
     }
+
+    public Stream Create(GgmlType type, bool force)
+    {
+        if (TryGetFilePath(type, out var filePath))
+        {
+            if (force)
+            {
+                File.Delete(filePath);
+            }
+            else
+            {
+                throw new InvalidOperationException($"The model file {filePath} already exists!");
+            }
+        }
+
+        var directoryPath = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
+        {
+            Directory.CreateDirectory(directoryPath);
+        }
+
+        return File.Create(filePath);
+    }
 }

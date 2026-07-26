@@ -4,8 +4,10 @@ namespace LyricsExtractor.Contracts;
 
 public interface IModelStorage
 {
-    string GetFilePath(GgmlType model);
-    bool TryGetFilePath(GgmlType model, out string filePath);
-    bool Exists(GgmlType model);
-    bool Delete(GgmlType model);
+    string GetFilePath(GgmlType type);
+    bool TryGetFilePath(GgmlType type, out string filePath);
+
+    bool Exists(GgmlType type);
+    bool Delete(GgmlType type);
+    Stream Create(GgmlType type, bool force);
 }

@@ -24,12 +24,22 @@ Console.CancelKeyPress += (sender, e) =>
 var services = new ServiceCollection();
 services.AddLogging(options => {
     options.AddConsole();
+    options.AddFilter("Polly", LogLevel.Warning);
+    options.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 });
 
 services.AddSingleton<IFFMPEGService, FFMPEGService>();
 services.AddSingleton<IWhisperService, WhisperService>();
 services.AddSingleton<IModelStorage, ModelStorage>();
 
+services.AddHttpClient<IModelDownloader, HuggingFaceModelDownloader>(configureClient: static options => {
+    const string huggingFaceBaseUrl = "https://huggingface.co/sandrohanea/whisper.net/resolve/";
+
+    options.BaseAddress = new Uri(huggingFaceBaseUrl);
+}).AddStandardResilienceHandler(options => {
+    options.Retry.Delay = TimeSpan.FromSeconds(2);
+    options.Retry.MaxRetryAttempts = 5;
+});
 
 var registrar = new TypeRegistrar(services);
 var app = new CommandApp(registrar);
