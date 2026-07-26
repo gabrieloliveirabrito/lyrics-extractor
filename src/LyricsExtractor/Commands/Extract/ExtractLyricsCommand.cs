@@ -4,7 +4,7 @@ using Spectre.Console.Cli;
 
 namespace LyricsExtractor.Commands.Extract;
 
-[Description("Extract the lyrics from a WAV file")]
+[Description("Extract the lyrics from a audio file")]
 public class ExtractLyricsCommand : AsyncCommand<ExtractLyricsCommand.Settings>
 {
     public class Settings : ExtractSettings

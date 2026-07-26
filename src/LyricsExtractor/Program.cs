@@ -4,6 +4,7 @@ using LyricsExtractor.Contracts;
 using LyricsExtractor.DI;
 using LyricsExtractor.Services;
 using LyricsExtractor.Settings;
+using LyricsExtractor.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Spectre.Console;
@@ -27,14 +28,13 @@ services.AddLogging(options => {
 
 services.AddSingleton<IFFMPEGService, FFMPEGService>();
 services.AddSingleton<IWhisperService, WhisperService>();
+services.AddSingleton<IModelStorage, ModelStorage>();
 
 
 var registrar = new TypeRegistrar(services);
 var app = new CommandApp(registrar);
 
-app.Configure(config => {
-    config.SetApplicationName("Lyrics Extractor");
-    
+app.Configure(config => {    
     config.PropagateExceptions();
     config.UseAssemblyInformationalVersion();
 
@@ -52,14 +52,13 @@ app.Configure(config => {
         extract.AddCommand<ExtractLyricsCommand>("lyrics");
     });
 
-    config.AddBranch<CommandSettings>("models", models => {
-        models.SetDescription("Manage the Whisper models");
+    config.AddBranch<CommandSettings>("model", model => {
+        model.SetDescription("Manage the Whisper models");
 
-        models.AddCommand<ListModelsCommand>("list");
-        models.AddCommand<DownloadModelCommand>("download");
+        model.AddCommand<ListModelsCommand>("list");
+        model.AddCommand<DownloadModelCommand>("download");
+        model.AddCommand<RemoveModelCommand>("remove");
     });
 });
 
-await AnsiConsole.Status().StartAsync("Running", ctx => {
-    return app.RunAsync(args, cancellationToken);
-});
+await app.RunAsync(args, cancellationToken);
