@@ -1,4 +1,5 @@
 using LyricsExtractor.Contracts;
+using LyricsExtractor.Entities;
 using Microsoft.Extensions.Logging;
 using Spectre.Console;
 using Whisper.net;
@@ -6,63 +7,54 @@ using Whisper.net.Ggml;
 
 namespace LyricsExtractor.Services;
 
-public class WhisperService(ILogger<WhisperService> logger) : IWhisperService
+public class WhisperService(ILogger<WhisperService> logger, IModelStorage modelStorage) : IWhisperService
 {
-    public string GetModelPath(GgmlType ggml)
-    {
-        var fileName = $"{ggml}.ggml";
-        var filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LyricsExtractor", "Models", fileName);
-
-        return filePath;
-    }
-
     public List<GgmlType> ListModels()
     {
         return Enum.GetValues<GgmlType>().ToList();
     }
 
-    public async Task DownloadModelAsync(string modelName, CancellationToken cancellationToken = default)
+    public async Task DownloadModelAsync(GgmlType model, IProgress<DownloadProgress> progress, CancellationToken cancellationToken = default)
     {
-        if (!Enum.TryParse<GgmlType>(modelName, out var model))
+        if (modelStorage.Exists(model))
         {
-            throw new InvalidOperationException($"Invalid model name: {modelName}");
-        }
-
-        var filePath = GetModelPath(model);
-        if (File.Exists(filePath))
-        {
-            logger.LogInformation("Model already downloaded to {FilePath}", filePath);
+            logger.LogInformation("Model {modelName} already downloaded", model);
             return;
         }
 
-        await AnsiConsole.Progress().Columns([
-            new TaskDescriptionColumn(),
-            new RemainingTimeColumn(),
-            new ProgressBarColumn(),
-            new PercentageColumn(),
-            new ElapsedTimeColumn(),
-            new SpinnerColumn()
-        ]).StartAsync(async ctx => {
-            using var downloadStream = await WhisperGgmlDownloader.Default.GetGgmlModelAsync(model, QuantizationType.NoQuantization, cancellationToken);
-            using var fileStream = File.Create(filePath);
+        var filePath = modelStorage.GetFilePath(model);
+        var directoryPath = Path.GetDirectoryName(filePath);
 
-            var totalLength = downloadStream.Length;
+        if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
+        {
+            Directory.CreateDirectory(directoryPath);
+        }
 
-            var task = ctx.AddTask("Downloading model", new ProgressTaskSettings {
-                MaxValue = totalLength,
-            });
+        using var downloadStream = await WhisperGgmlDownloader.Default.GetGgmlModelAsync(model, QuantizationType.NoQuantization, cancellationToken);
+        AnsiConsole.WriteLine(downloadStream.GetType().FullName);
+        using var fileStream = File.Create(filePath);
 
-            var buffer = new byte[10 * 1024 * 1024];
-            var bytesRead = 0;
+        var buffer = new byte[10 * 1024];
+        var bytesRead = 0;
+        var downloadedBytes = 0;
+        var firstRead = true;
 
-            while ((bytesRead = await downloadStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
+        do
+        {
+            bytesRead = await downloadStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+            if (firstRead)
             {
-                await fileStream.WriteAsync(buffer, 0, bytesRead, cancellationToken);
-
-                task.Increment(bytesRead);
+                AnsiConsole.WriteLine($"{bytesRead}");
+                firstRead = false;
             }
-        });
+            
+            downloadedBytes += bytesRead;
+            await fileStream.WriteAsync(buffer, 0, bytesRead, cancellationToken);
 
-        AnsiConsole.WriteLine($"[green]Model downloaded to {filePath}[/]");
+            progress?.Report(new DownloadProgress(downloadedBytes, 0));
+        }
+        while (bytesRead > 0);
+        
+        AnsiConsole.WriteLine($"Downloaded: {downloadedBytes:n0} bytes");
     }
 }
