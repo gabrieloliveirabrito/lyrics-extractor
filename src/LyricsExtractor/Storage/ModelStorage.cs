@@ -6,11 +6,20 @@ namespace LyricsExtractor.Storage;
 
 public class ModelStorage(ILogger<ModelStorage> logger) : IModelStorage
 {
+    public const string ModelExtension = "ggml";
+    public const string TemporaryExtension = "temp";
+
+    private static string GetBaseDirectory()
+    {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LyricsExtractor", "Models");
+    }
+
     public string GetFilePath(GgmlType model)
     {
-        var fileName = $"{model}.ggml";
-        var filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LyricsExtractor", "Models", fileName);
+        var fileName = $"{model}.{ModelExtension}";
+        var baseDirectory = GetBaseDirectory();
 
+        var filePath = Path.Combine(baseDirectory, fileName);
         return filePath;
     }
 
@@ -41,7 +50,7 @@ public class ModelStorage(ILogger<ModelStorage> logger) : IModelStorage
         return false;
     }
 
-    public Stream Create(GgmlType type, bool force)
+    public FileStream CreateTemporary(GgmlType type, bool force)
     {
         if (TryGetFilePath(type, out var filePath))
         {
@@ -61,6 +70,23 @@ public class ModelStorage(ILogger<ModelStorage> logger) : IModelStorage
             Directory.CreateDirectory(directoryPath);
         }
 
+        filePath = Path.ChangeExtension(filePath, TemporaryExtension);
+        if (File.Exists(filePath))
+        {
+            File.Delete(filePath);
+        }
+
         return File.Create(filePath);
+    }
+
+    public void Commit(GgmlType type)
+    {
+        if (TryGetFilePath(type, out var filePath))
+        {
+            throw new InvalidOperationException($"The model file {filePath} already exists!");
+        }
+
+        var tempFilePath = Path.ChangeExtension(filePath, TemporaryExtension);
+        File.Move(tempFilePath, filePath);
     }
 }

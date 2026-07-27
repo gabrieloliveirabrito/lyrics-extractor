@@ -22,7 +22,8 @@ Console.CancelKeyPress += (sender, e) =>
 };
 
 var services = new ServiceCollection();
-services.AddLogging(options => {
+services.AddLogging(options =>
+{
     options.AddConsole();
     options.AddFilter("Polly", LogLevel.Warning);
     options.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
@@ -32,37 +33,46 @@ services.AddSingleton<IFFMPEGService, FFMPEGService>();
 services.AddSingleton<IWhisperService, WhisperService>();
 services.AddSingleton<IModelStorage, ModelStorage>();
 
-services.AddHttpClient<IModelDownloader, HuggingFaceModelDownloader>(configureClient: static options => {
+services.AddHttpClient<IModelDownloader, HuggingFaceModelDownloader>(configureClient: static options =>
+{
     const string huggingFaceBaseUrl = "https://huggingface.co/sandrohanea/whisper.net/resolve/";
 
     options.BaseAddress = new Uri(huggingFaceBaseUrl);
-}).AddStandardResilienceHandler(options => {
+});
+/*.AddStandardResilienceHandler(options =>
+{
     options.Retry.Delay = TimeSpan.FromSeconds(2);
     options.Retry.MaxRetryAttempts = 5;
-});
+});*/
 
 var registrar = new TypeRegistrar(services);
 var app = new CommandApp(registrar);
 
-app.Configure(config => {    
+app.Configure(config =>
+{
+#if DEBUG
     config.PropagateExceptions();
+#endif
     config.UseAssemblyInformationalVersion();
 
     config.UseStrictParsing();
-    config.SetExceptionHandler((ex, resolver) => {
+    config.SetExceptionHandler((ex, resolver) =>
+    {
         AnsiConsole.WriteException(ex, ExceptionFormats.ShortenPaths);
 
         return -1;
     });
 
-    config.AddBranch<ExtractSettings>("extract", extract => {
+    config.AddBranch("extract", extract =>
+    {
         extract.SetDescription("Extract the lyrics or a WAV file from a media");
 
         extract.AddCommand<ExtractWAVCommand>("wav");
         extract.AddCommand<ExtractLyricsCommand>("lyrics");
     });
 
-    config.AddBranch<CommandSettings>("model", model => {
+    config.AddBranch("model", model =>
+    {
         model.SetDescription("Manage the Whisper models");
 
         model.AddCommand<ListModelsCommand>("list");

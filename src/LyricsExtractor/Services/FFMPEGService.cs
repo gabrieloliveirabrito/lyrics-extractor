@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace LyricsExtractor.Services;
 
-public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extractSettings) : IFFMPEGService
+public class FFMPEGService(ILogger<FFMPEGService> logger) : IFFMPEGService
 {
     private string? GetUnixFFMPEGPath()
     {
@@ -33,10 +33,6 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
 
     private string? GetWindowsFFMPEGPath()
     {
-        if (!string.IsNullOrEmpty(extractSettings?.FFmpegPath))
-        {
-            return extractSettings.FFmpegPath;
-        }
         const string executableName = "ffmpeg.exe";
 
         string localPath = Path.Combine(AppContext.BaseDirectory, executableName);
@@ -63,12 +59,12 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
         return null;
     }
 
-    public string GetLibraryPath()
+    public string GetLibraryPath(string? ffmpegPath = null)
     {
         string? path;
-        if (!string.IsNullOrEmpty(extractSettings?.FFmpegPath))
+        if (!string.IsNullOrEmpty(ffmpegPath))
         {
-            path = extractSettings.FFmpegPath;
+            path = ffmpegPath;
         }
         else
         {
@@ -127,7 +123,10 @@ public class FFMPEGService(ILogger<FFMPEGService> logger, ExtractSettings? extra
         process.StartInfo = psi;
         process.OutputDataReceived += (sender, e) =>
         {
-            logger.LogInformation(e.Data);
+            if (!string.IsNullOrEmpty(e.Data))
+            {
+                logger.LogInformation(e.Data);
+            }
         };
 
         if (!process.Start())

@@ -60,7 +60,7 @@ public class HuggingFaceModelDownloader(HttpClient client, ILogger<HuggingFaceMo
         return $"{modelName}-encoder.xml";
     }
 
-    private async Task DownloadModelAsync(string url, Stream destination, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken = default)
+    private async Task DownloadModelAsync(string url, Stream destination, int bufferSize, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken = default)
     {
         if (settings.Debug)
         {
@@ -78,10 +78,10 @@ public class HuggingFaceModelDownloader(HttpClient client, ILogger<HuggingFaceMo
         var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 #endif
 
-        var buffer = new byte[1024 * 1024];
-        var bytesRead = 0;
-        var totalBytes = length;
-        var downloadedBytes = 0;
+        byte[] buffer = new byte[bufferSize];
+        int bytesRead = 0;
+        long totalBytes = length;
+        long downloadedBytes = 0;
 
         progress?.Report(new DownloadProgress(0, totalBytes));
 
@@ -97,36 +97,36 @@ public class HuggingFaceModelDownloader(HttpClient client, ILogger<HuggingFaceMo
         while (bytesRead > 0);
     }
 
-    public Task DownloadGgmlModelAsync(GgmlType type, Stream destination, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", QuantizationType quantizationType = QuantizationType.NoQuantization, CancellationToken cancellationToken = default)
+    public Task DownloadGgmlModelAsync(GgmlType type, Stream destination, int bufferSize, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", QuantizationType quantizationType = QuantizationType.NoQuantization, CancellationToken cancellationToken = default)
     {
         var subDirectory = GetQuantizationSubDirectory(quantizationType);
         var modelName = GetModelName(type);
         var url = $"{modelVersion}/{subDirectory}/{modelName}.bin";
 
-        return DownloadModelAsync(url, destination, progress, cancellationToken);
+        return DownloadModelAsync(url, destination, bufferSize, progress, cancellationToken);
     }
 
-    public Task DownloadOpenVinoModelAsync(GgmlType type, Stream destination, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", CancellationToken cancellationToken = default)
+    public Task DownloadOpenVinoModelAsync(GgmlType type, Stream destination, int bufferSize, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", CancellationToken cancellationToken = default)
     {
         var modelName = GetModelName(type);
         var url = $"{modelVersion}/openvino/{modelName}-encoder.zip";
 
-        return DownloadModelAsync(url, destination, progress, cancellationToken);
+        return DownloadModelAsync(url, destination, bufferSize, progress, cancellationToken);
     }
 
-    public Task DownloadEncoderCoreMLModelAsync(GgmlType type, Stream destination, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", CancellationToken cancellationToken = default)
+    public Task DownloadEncoderCoreMLModelAsync(GgmlType type, Stream destination, int bufferSize, IProgress<DownloadProgress>? progress = null, string modelVersion = "v4", CancellationToken cancellationToken = default)
     {
         var modelName = GetModelName(type);
         var url = $"{modelVersion}/coreml/{modelName}-encoder.zip";
 
-        return DownloadModelAsync(url, destination, progress, cancellationToken);
+        return DownloadModelAsync(url, destination, bufferSize, progress, cancellationToken);
     }
 
-    public Task DownloadGgmlSileroVadModelAsync(Stream destination, IProgress<DownloadProgress>? progress = null, SileroVadType type = SileroVadType.V6_2_0, string modelVersion = "v4", CancellationToken cancellationToken = default)
+    public Task DownloadGgmlSileroVadModelAsync(Stream destination, int bufferSize, IProgress<DownloadProgress>? progress = null, SileroVadType type = SileroVadType.V6_2_0, string modelVersion = "v4", CancellationToken cancellationToken = default)
     {
         var modelName = GetSileroVadModelName(type);
         var url = $"{modelVersion}/vad/{modelName}.bin";
 
-        return DownloadModelAsync(url, destination, progress, cancellationToken);
+        return DownloadModelAsync(url, destination, bufferSize, progress, cancellationToken);
     }
 }
