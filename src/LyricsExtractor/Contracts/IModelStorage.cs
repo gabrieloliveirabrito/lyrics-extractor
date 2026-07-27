@@ -9,5 +9,7 @@ public interface IModelStorage
 
     bool Exists(GgmlType type);
     bool Delete(GgmlType type);
-    Stream Create(GgmlType type, bool force);
+    
+    FileStream CreateTemporary(GgmlType type, bool force);
+    void Commit(GgmlType type);
 }
