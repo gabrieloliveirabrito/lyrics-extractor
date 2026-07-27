@@ -25,6 +25,11 @@ public class DownloadModelCommand(IModelDownloader modelDownloader, IModelStorag
         [Description("Define the model version that used to download client")]
         [DefaultValue("v4")]
         public string ModelVersion { get; set; } = "v4";
+
+        [CommandOption("-s|--buffer-size <size>", isRequired: false)]
+        [Description("The buffer size to download model")]
+        [DefaultValue(1024 * 1024)]
+        public int BufferSize { get; set; } = 1024 * 1024;
     }
 
     protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
@@ -46,7 +51,7 @@ public class DownloadModelCommand(IModelDownloader modelDownloader, IModelStorag
         ]).StartAsync(async ctx =>
         {
             var task = ctx.AddTask("Creating model file...");
-            using var fileStream = modelStorage.Create(settings.Model, settings.Force);
+            using var fileStream = modelStorage.CreateTemporary(settings.Model, settings.Force);
             
             task.Description = "Downloading model...";
             task.MaxSamplesKept = 20;
@@ -57,7 +62,8 @@ public class DownloadModelCommand(IModelDownloader modelDownloader, IModelStorag
                 task.Value = p.DownloadedBytes;                
             });
 
-            await modelDownloader.DownloadGgmlModelAsync(settings.Model, fileStream, progress, settings.ModelVersion, QuantizationType.NoQuantization, cancellationToken);
+            await modelDownloader.DownloadGgmlModelAsync(settings.Model, fileStream, settings.BufferSize, progress, settings.ModelVersion, QuantizationType.NoQuantization, cancellationToken);
+            modelStorage.Commit(settings.Model);
         });
 
         AnsiConsole.MarkupLine($"[green]Model downloaded[/]");
