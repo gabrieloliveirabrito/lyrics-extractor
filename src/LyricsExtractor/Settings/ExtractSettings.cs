@@ -14,7 +14,7 @@ public class ExtractSettings : CommonSettings
     [Description("The path to the output file")]
     public string? OutputPath { get; set; }
 
-    [CommandOption("--ff|--ffmpeg-path <path>", isRequired: false)]
+    [CommandOption("--ffmpeg-path <path>", isRequired: false)]
     [Description("The path to the ffmpeg executable")]
     public string? FFmpegPath { get; set; }
 
